@@ -1,5 +1,5 @@
 /* guarda só a "casca" do app (esta página e os ícones). O app em si vem sempre do Google. */
-var V = 'k8-casca-1';
+var V = 'k8-casca-2';
 var CASCA = ['./', 'index.html', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png', 'apple-touch-icon.png', 'favicon.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(V).then(function (c) { return c.addAll(CASCA); }).then(function () { return self.skipWaiting(); }));

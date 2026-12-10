@@ -27,23 +27,53 @@
   #inst button { border: 0; border-radius: 10px; padding: 10px 14px; font-size: 15px; font-weight: 700; }
   #instOk { background: #093B68; color: #fff; display: none; }
   #instX { background: #EEF1F5; color: #5B6676; }
+  #perfilBar { display: none; align-items: center; justify-content: space-between; gap: 8px; background: #093B68; color: #fff; font-size: 13px; padding: 6px 12px; min-height: 30px; }
+  #perfilBar button { border: 1px solid rgba(255,255,255,.45); background: transparent; color: #fff; border-radius: 8px; padding: 5px 10px; font-size: 13px; font-weight: 600; }
+  #perfis { position: fixed; inset: 0; z-index: 3; background: #093B68; color: #fff; overflow-y: auto; display: none; padding: calc(env(safe-area-inset-top) + 24px) 18px calc(env(safe-area-inset-bottom) + 24px); box-sizing: border-box; }
+  #perfis .topo { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+  #perfis .topo img { width: 56px; height: 56px; border-radius: 14px; }
+  #perfis h1 { font-size: 20px; margin: 0; }
+  #perfis p.sub { margin: 2px 0 0; opacity: .85; font-size: 14px; }
+  #perfis .op { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; background: #fff; color: #1B2430; border: 0; border-radius: 14px; padding: 14px 16px; margin-top: 10px; font-size: 16px; }
+  #perfis .op.on { outline: 3px solid #7FB2E5; }
+  #perfis .op span.ic { font-size: 26px; width: 34px; text-align: center; }
+  #perfis .op b { display: block; color: #093B68; }
+  #perfis .op small { color: #5B6676; font-size: 13px; }
+  #perfis .cancel { display: none; margin-top: 18px; width: 100%; background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.5); border-radius: 12px; padding: 12px; font-size: 15px; }
 </style>
 </head>
 <body>
 <div id="cap"><img src="apple-touch-icon.png" alt=""><p id="capMsg">Abrindo o app…</p><button type="button" id="capDeNovo">Tentar de novo</button></div>
 <iframe id="app" title="K8 Manutenção Detran" allow="camera; microphone; geolocation; clipboard-read; clipboard-write; fullscreen"></iframe>
+<div id="perfilBar"><span id="perfilNome"></span><button type="button" id="perfilTrocar">⇄ Trocar perfil</button></div>
+<div id="perfis"><div class="topo"><img src="apple-touch-icon.png" alt=""><div><h1>Como você vai usar o app?</h1><p class="sub">Dá para trocar depois, no botão "Trocar perfil" embaixo.</p></div></div>
+  <div id="perfisLista"></div><button type="button" class="cancel" id="perfisVolta">Voltar sem trocar</button></div>
 <div id="inst"><div class="txt" id="instTxt"></div><button type="button" id="instOk">Instalar</button><button type="button" id="instX" aria-label="Fechar">✕</button></div>
 <script>
 (function () {
   var APP = 'https://script.google.com/macros/s/AKfycbxxBCk75b-4CMd4PPrJ58hQV8Amg2zpHMtFTkZFnJhLzogeS7FEErz92Z8ShBMVo5vG/exec';
   var fr = document.getElementById('app'), cap = document.getElementById('cap'), msg = document.getElementById('capMsg'), deNovo = document.getElementById('capDeNovo');
   var carregou = false, tempo;
+  var PERFIS = [
+    ['', '👷', 'Equipe de manutenção', 'Checklist, OS, água e energia, material'],
+    ['escritorio', '🏢', 'Escritório / engenheiro', 'Painel, OS das unidades, corrigir OS, pedidos, NF, relatórios'],
+    ['engenharia', '🚙', 'Km do engenheiro', 'Saída, chegada, abastecimento e relatório do seu veículo'],
+    ['supervisao', '🛠️', 'Supervisor', 'Aprovar ou recusar as OS abertas'],
+    ['compras', '🛒', 'Compras', 'Pedidos de material de todas as unidades']
+  ];
+  function lerP() { try { return localStorage.getItem('k8_perfil'); } catch (e) { return null; } }
+  function gravarP(v) { try { localStorage.setItem('k8_perfil', v); } catch (e) {} }
+  function nomeP(m) { var p = PERFIS.filter(function (x) { return x[0] === m; })[0]; return p ? p[1] + ' ' + p[2] : '👷 Equipe de manutenção'; }
+  var q = new URLSearchParams(location.search), perfil = q.has('modo') ? (q.get('modo') || '') : lerP();
+  if (q.has('modo')) gravarP(perfil);
 
   function abrir() {
     carregou = false; cap.style.display = 'flex'; cap.style.opacity = '1'; deNovo.style.display = 'none';
     if (!navigator.onLine) { msg.textContent = 'Sem internet. Conecte e toque em Tentar de novo.'; deNovo.style.display = 'block'; return; }
     msg.textContent = 'Abrindo o app…';
-    fr.src = APP + location.search;
+    document.getElementById('perfilNome').textContent = nomeP(perfil);
+    document.getElementById('perfilBar').style.display = 'flex';
+    fr.src = APP + (perfil ? '?modo=' + encodeURIComponent(perfil) : '');
     clearTimeout(tempo);
     tempo = setTimeout(function () { if (!carregou) { msg.textContent = 'A internet está lenta. Aguarde ou toque em Tentar de novo.'; deNovo.style.display = 'block'; } }, 20000);
   }
@@ -53,8 +83,29 @@
     cap.style.opacity = '0'; setTimeout(function () { cap.style.display = 'none'; }, 300);
   });
   deNovo.onclick = abrir;
-  window.addEventListener('online', function () { if (!carregou) abrir(); });
-  abrir();
+  window.addEventListener('online', function () { if (!carregou && perfil !== null) abrir(); });
+
+  var tela = document.getElementById('perfis');
+  function escolher(primeira) {
+    document.getElementById('perfisLista').innerHTML = PERFIS.map(function (p, i) {
+      return '<button type="button" class="op' + (!primeira && p[0] === perfil ? ' on' : '') + '" data-i="' + i + '"><span class="ic">' + p[1] + '</span><span><b>' + p[2] + '</b><small>' + p[3] + '</small></span></button>';
+    }).join('');
+    Array.prototype.forEach.call(tela.querySelectorAll('.op'), function (b) {
+      b.onclick = function () {
+        var novo = PERFIS[+b.getAttribute('data-i')][0];
+        tela.style.display = 'none';
+        if (novo === perfil && !primeira) return;
+        perfil = novo; gravarP(novo);
+        if (history.replaceState) history.replaceState(null, '', location.pathname);
+        abrir();
+      };
+    });
+    document.getElementById('perfisVolta').style.display = primeira ? 'none' : 'block';
+    tela.style.display = 'block'; tela.scrollTop = 0;
+  }
+  document.getElementById('perfisVolta').onclick = function () { tela.style.display = 'none'; };
+  document.getElementById('perfilTrocar').onclick = function () { escolher(false); };
+  if (perfil === null) { cap.style.display = 'none'; escolher(true); } else abrir();
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 
