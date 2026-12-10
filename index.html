@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>K8 Manutenção Detran</title>
+<meta name="theme-color" content="#093B68">
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="K8 Manutenção">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+  html, body { margin: 0; height: 100%; background: #093B68; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  body { display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box; overflow: hidden; }
+  #app { flex: 1; width: 100%; border: 0; background: #F2F4F7; display: block; }
+  #cap { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; color: #fff; background: #093B68; z-index: 2; transition: opacity .3s; }
+  #cap img { width: 120px; height: 120px; border-radius: 26px; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
+  #cap p { margin: 0; font-size: 16px; opacity: .9; text-align: center; padding: 0 24px; }
+  #cap button { display: none; border: 0; border-radius: 12px; padding: 12px 22px; font-size: 16px; font-weight: 700; background: #fff; color: #093B68; }
+  #inst { display: none; background: #fff; color: #1B2430; padding: 12px 14px; font-size: 15px; line-height: 1.35; box-shadow: 0 -2px 10px rgba(0,0,0,.15); align-items: center; gap: 10px; }
+  #inst b { color: #093B68; }
+  #inst .txt { flex: 1; }
+  #inst button { border: 0; border-radius: 10px; padding: 10px 14px; font-size: 15px; font-weight: 700; }
+  #instOk { background: #093B68; color: #fff; display: none; }
+  #instX { background: #EEF1F5; color: #5B6676; }
+</style>
+</head>
+<body>
+<div id="cap"><img src="apple-touch-icon.png" alt=""><p id="capMsg">Abrindo o app…</p><button type="button" id="capDeNovo">Tentar de novo</button></div>
+<iframe id="app" title="K8 Manutenção Detran" allow="camera; microphone; geolocation; clipboard-read; clipboard-write; fullscreen"></iframe>
+<div id="inst"><div class="txt" id="instTxt"></div><button type="button" id="instOk">Instalar</button><button type="button" id="instX" aria-label="Fechar">✕</button></div>
+<script>
+(function () {
+  var APP = 'https://script.google.com/macros/s/AKfycbxxBCk75b-4CMd4PPrJ58hQV8Amg2zpHMtFTkZFnJhLzogeS7FEErz92Z8ShBMVo5vG/exec';
+  var fr = document.getElementById('app'), cap = document.getElementById('cap'), msg = document.getElementById('capMsg'), deNovo = document.getElementById('capDeNovo');
+  var carregou = false, tempo;
+
+  function abrir() {
+    carregou = false; cap.style.display = 'flex'; cap.style.opacity = '1'; deNovo.style.display = 'none';
+    if (!navigator.onLine) { msg.textContent = 'Sem internet. Conecte e toque em Tentar de novo.'; deNovo.style.display = 'block'; return; }
+    msg.textContent = 'Abrindo o app…';
+    fr.src = APP + location.search;
+    clearTimeout(tempo);
+    tempo = setTimeout(function () { if (!carregou) { msg.textContent = 'A internet está lenta. Aguarde ou toque em Tentar de novo.'; deNovo.style.display = 'block'; } }, 20000);
+  }
+  fr.addEventListener('load', function () {
+    if (!fr.src) return;
+    carregou = true; clearTimeout(tempo);
+    cap.style.opacity = '0'; setTimeout(function () { cap.style.display = 'none'; }, 300);
+  });
+  deNovo.onclick = abrir;
+  window.addEventListener('online', function () { if (!carregou) abrir(); });
+  abrir();
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+
+  /* aviso de instalação: só no navegador (não aparece depois de instalado) */
+  var instalado = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  var fechado = false; try { fechado = localStorage.getItem('k8_inst_fechado') === '1'; } catch (e) {}
+  var bar = document.getElementById('inst'), txt = document.getElementById('instTxt'), ok = document.getElementById('instOk');
+  var ua = navigator.userAgent || '', ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var pedido = null;
+  function mostra(h) { if (instalado || fechado) return; txt.innerHTML = h; bar.style.display = 'flex'; }
+  document.getElementById('instX').onclick = function () { bar.style.display = 'none'; try { localStorage.setItem('k8_inst_fechado', '1'); } catch (e) {} };
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault(); pedido = e; ok.style.display = 'block';
+    mostra('<b>Instale o app</b> na tela inicial para abrir sem link.');
+  });
+  ok.onclick = function () { if (!pedido) return; pedido.prompt(); pedido.userChoice.then(function () { pedido = null; bar.style.display = 'none'; }); };
+  window.addEventListener('appinstalled', function () { bar.style.display = 'none'; });
+  if (ios) mostra(/CriOS|FxiOS|EdgiOS/i.test(ua) ? 'Para instalar no iPhone, abra este link no <b>Safari</b>.' :
+    '<b>Para instalar:</b> toque em <b>Compartilhar</b> (quadrado com seta ↑) e depois em <b>Adicionar à Tela de Início</b>.');
+  else setTimeout(function () { if (!pedido) mostra('<b>Para instalar:</b> abra o menu do navegador (⋮) e toque em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.'); }, 4000);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "name": "K8 Manutenção Detran",
+  "short_name": "K8 Manutenção",
+  "description": "Manutenção predial das unidades do Detran-SP (K8 Engenharia).",
+  "lang": "pt-BR",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#093B68",
+  "theme_color": "#093B68",
+  "icons": [
+    { "src": "icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icone-mask-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
