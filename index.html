@@ -73,7 +73,7 @@
     msg.textContent = 'Abrindo o app…';
     document.getElementById('perfilNome').textContent = nomeP(perfil);
     document.getElementById('perfilBar').style.display = 'flex';
-    fr.src = APP + (perfil ? '?modo=' + encodeURIComponent(perfil) : '');
+    fr.src = APP + '?pwa=1' + (perfil ? '&modo=' + encodeURIComponent(perfil) : '');   // pwa=1: o app sabe que está aqui dentro
     clearTimeout(tempo);
     tempo = setTimeout(function () { if (!carregou) { msg.textContent = 'A internet está lenta. Aguarde ou toque em Tentar de novo.'; deNovo.style.display = 'block'; } }, 20000);
   }
@@ -104,6 +104,11 @@
     tela.style.display = 'block'; tela.scrollTop = 0;
   }
   document.getElementById('perfisVolta').onclick = function () { tela.style.display = 'none'; };
+  /* botão Menu do app (no começo da área) pede para abrir a troca de perfil; só aceita pedido vindo do Google */
+  window.addEventListener('message', function (e) {
+    if (!/^https:\/\/([a-z0-9-]+\.)*(googleusercontent\.com|script\.google\.com)$/.test(e.origin || '')) return;
+    if (e.data && e.data.k8 === 'perfis') escolher(false);
+  });
   document.getElementById('perfilTrocar').onclick = function () { escolher(false); };
   if (perfil === null) { cap.style.display = 'none'; escolher(true); } else abrir();
 
